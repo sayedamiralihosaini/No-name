@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>🤖 KIROX Pro</title>
+    <style>
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body { height:100vh; display:flex; flex-direction:column; background:#111; font-family:Tahoma; }
+        #header { padding:10px; background:rgba(26,26,26,0.7); backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px); display:flex; align-items:center; border-bottom:1px solid rgba(255,255,255,0.08); position:sticky; top:0; z-index:50; margin:8px 10px; border-radius:20px; }
+        #header button { padding:12px; background:transparent; color:#aaa; border:none; font-size:16px; cursor:pointer; display:flex; align-items:center; gap:5px; }
+        #header .active { color:#fff; border-bottom:2px solid #fff; }
+        #menuBtn { font-size:22px; color:#fff; background:transparent; border:none; cursor:pointer; padding:8px 12px; margin-right:5px; }
+        #chatSection { flex:1; display:flex; flex-direction:column; }
+        #messages { flex:1; overflow-y:auto; padding:15px; display:flex; flex-direction:column; gap:12px; }
+        .msg { padding:14px 18px; word-wrap:break-word; line-height:1.7; direction:rtl; text-align:right; }
+        .user { background:#333; color:#fff; max-width:fit-content; align-self:flex-end; border-radius:18px; }
+        .bot { background:#1a1a1a; color:#ddd; border-top:1px solid #333; border-bottom:1px solid #333; width:100%; }
+        .bot .name { font-weight:bold; font-size:13px; margin-bottom:6px; color:#aaa; display:flex; align-items:center; gap:6px; }
+        .bot .name .kirox-icon { width:20px; height:20px; flex-shrink:0; }
+        .bot strong { color:#fff; } .bot em { color:#ccc; }
+        .bot code { background:#222; padding:2px 6px; border-radius:4px; font-family:monospace; color:#ddd; }
+        .bot pre { background:#0a0a0a; padding:12px; overflow-x:auto; position:relative; color:#ddd; direction:ltr; text-align:left; }
+        .copy-btn { position:absolute; top:5px; left:5px; background:#fff; color:#000; border:none; padding:4px 10px; border-radius:5px; cursor:pointer; font-size:12px; z-index:10; display:flex; align-items:center; gap:3px; }
+        .bot table { border-collapse:collapse; width:100%; margin:8px 0; }
+        .bot th, .bot td { border:1px solid #333; padding:8px; text-align:right; }
+        .bot th { background:#1a1a1a; color:#fff; }
+        .bot ul, .bot ol { margin-right:20px; }
+        .bot h2 { color:#fff; font-size:18px; margin:8px 0; }
+        .bot h3 { color:#fff; font-size:16px; margin:6px 0; }
+        .bot hr { border-color:#333; margin:10px 0; }
+        .bot blockquote { border-right:3px solid #555; padding-right:10px; color:#aaa; }
+        .bot a { color:#aaa; }
+        .msg img { max-width:200px; border-radius:10px; margin-top:5px; }
+        .msg audio { margin-top:5px; width:200px; }
+        #sidebar { position:absolute; top:0; right:-300px; width:280px; height:100%; background:rgba(17,17,17,0.95); backdrop-filter:blur(10px); z-index:100; transition:right 0.3s; display:flex; flex-direction:column; border-left:1px solid rgba(255,255,255,0.1); }
+        #sidebar.open { right:0; }
+        #sidebar h3 { color:#fff; padding:20px; text-align:center; border-bottom:1px solid rgba(255,255,255,0.1); }
+        #chatList { flex:1; overflow-y:auto; padding:10px; }
+        .chatItem { padding:12px; color:#ddd; background:rgba(255,255,255,0.05); border-radius:10px; margin-bottom:8px; cursor:pointer; display:flex; justify-content:space-between; align-items:center; }
+        .chatItem:hover { background:rgba(255,255,255,0.1); }
+        .chatItem .delete { color:#ff6b6b; cursor:pointer; padding:5px; }
+        #newChatBtn { padding:15px; background:#fff; color:#000; border:none; margin:10px; border-radius:10px; font-size:16px; cursor:pointer; font-weight:bold; display:flex; align-items:center; justify-content:center; gap:8px; }
+        #overlay { display:none; position:absolute; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:99; }
+        #overlay.show { display:block; }
+        #imageSection { display:none; flex-direction:column; align-items:center; padding:20px; }
+        #imageSection h3 { color:#fff; margin-bottom:15px; }
+        #imageSection input { padding:14px; width:90%; border-radius:25px; border:1px solid #333; font-size:16px; outline:none; background:#1a1a1a; color:#fff; direction:rtl; text-align:center; }
+        #imageSection button { padding:14px 30px; background:#fff; color:#000; border:none; border-radius:25px; font-size:18px; cursor:pointer; margin-top:10px; font-weight:bold; display:flex; align-items:center; gap:8px; }
+        #imageResult { margin-top:15px; text-align:center; }
+        #imageResult img { max-width:100%; border-radius:15px; }
+        .loading { color:#aaa; font-size:13px; text-align:center; padding:5px; display:none; }
+        #inputArea { display:flex; padding:6px 8px; gap:5px; background:rgba(0,255,136,0.08); backdrop-filter:blur(15px); -webkit-backdrop-filter:blur(15px); border:2px solid rgba(0,255,136,0.3); border-radius:25px; margin:8px 10px; align-items:center; position:sticky; bottom:8px; box-shadow:0 0 15px rgba(0,255,136,0.1); }
+        #inputArea input { flex:1; padding:10px 14px; border-radius:20px; border:none; font-size:14px; outline:none; background:rgba(255,255,255,0.06); color:#fff; direction:rtl; min-width:0; }
+        #inputArea button { padding:6px 8px; background:transparent; color:#aaa; border:none; border-radius:50%; font-size:15px; cursor:pointer; flex-shrink:0; display:flex; align-items:center; justify-content:center; }
+        #sendBtn { background:#00ff88; color:#000; border-radius:50%; width:36px; height:36px; padding:0; display:flex; align-items:center; justify-content:center; flex-shrink:0; box-shadow:0 0 10px rgba(0,255,136,0.3); }
+        #sendBtn .icon { stroke:#fff; width:15px; height:15px; }
+        #photoInput { display:none; }
+        .icon { width:18px; height:18px; stroke:currentColor; fill:none; stroke-width:2; }
+        .icon-sm { width:14px; height:14px; }
+        .copy-btn .icon { stroke:#000; }
+    </style>
+</head>
+<body>
+    <div id="header">
+        <button id="menuBtn" onclick="toggleSidebar()"><svg class="icon" viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>
+        <button class="active" onclick="switchTab('chat')"><svg class="icon" viewBox="0 0 24 24"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg> چت</button>
+        <button onclick="switchTab('image')"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg> تصویر</button>
+    </div>
+    <div id="overlay" onclick="toggleSidebar()"></div>
+    <div id="sidebar"><h3>📋 تاریخچه</h3><div id="chatList"></div><button id="newChatBtn" onclick="newChat()"><svg class="icon" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> چت جدید</button></div>
+    <div id="chatSection">
+        <div id="messages"><div class="msg bot"><div class="name"><svg class="kirox-icon" viewBox="0 0 24 24" fill="none" stroke="#00ff88" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="14" rx="3"/><path d="M12 2v2"/><circle cx="12" cy="2" r="1" fill="#00ff88"/><circle cx="9.5" cy="9" r="1.8" fill="#00ff88"/><circle cx="9.5" cy="9" r="0.7" fill="#111"/><circle cx="14.5" cy="9" r="1.8" fill="#00ff88"/><circle cx="14.5" cy="9" r="0.7" fill="#111"/><path d="M9 14c1.5 1.5 4.5 1.5 6 0"/><rect x="3" y="7" width="2" height="5" rx="1"/><rect x="19" y="7" width="2" height="5" rx="1"/></svg> KIROX</div>سلام! من KIROX هستم.</div></div>
+        <div class="loading chatLoading" style="display:none;">⏳ ...</div>
+        <div id="inputArea">
+            <button id="photoBtn" onclick="document.getElementById('photoInput').click()"><svg class="icon" viewBox="0 0 24 24"><path d="M21.44 11.05l-9.19 9.19a6 6 0 01-8.49-8.49l9.19-9.19a4 4 0 015.66 5.66l-9.2 9.19a2 2 0 01-2.83-2.83l8.49-8.48"/></svg></button>
+            <input type="file" id="photoInput" accept="image/*,audio/*,video/*,.pdf,.txt,.doc,.docx" onchange="uploadFile()">
+            <input id="msgInput" placeholder="پیامت..." onkeydown="if(event.key==='Enter')send()">
+            <button id="sendBtn" onclick="send()"><svg class="icon" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></button>
+        </div>
+    </div>
+    <div id="imageSection"><h3>🎨 ساخت تصویر</h3><input id="imagePrompt" placeholder="چه تصویری می‌خوای؟" onkeydown="if(event.key==='Enter')generateImage()"><button onclick="generateImage()"><svg class="icon" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> ساخت تصویر</button><div class="loading imageLoading" style="display:none;">⏳ ...</div><div id="imageResult"></div></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script>
+        const API_KEY = 'bBm8BfX0NNhQ29Z02eV35Rfc1KcATK7U';
+        let chatHistory = []; let hasGreeted = false;
+        let savedChats = JSON.parse(localStorage.getItem('kiroxChats') || '[]');
+        let currentChatId = Date.now();
+        
+        function saveCurrentChat() {
+            const messages = document.getElementById('messages').innerHTML;
+            if (messages && chatHistory.length > 1) {
+                const existing = savedChats.find(c => c.id === currentChatId);
+                const title = chatHistory[0]?.content?.substring(0, 30) || 'چت جدید';
+                if (existing) { existing.messages = messages; existing.history = [...chatHistory]; existing.title = title; }
+                else { savedChats.unshift({ id: currentChatId, title, messages, history: [...chatHistory] }); }
+                if (savedChats.length > 50) savedChats = savedChats.slice(0, 50);
+                localStorage.setItem('kiroxChats', JSON.stringify(savedChats));
+            }
+            updateChatList();
+        }
+        function loadChat(id) { const chat = savedChats.find(c => c.id === id); if (chat) { saveCurrentChat(); currentChatId = id; document.getElementById('messages').innerHTML = chat.messages; chatHistory = [...(chat.history || [])]; hasGreeted = chatHistory.length > 0; document.getElementById('messages').scrollTop = document.getElementById('messages').scrollHeight; addCopyButtons(); } toggleSidebar(); }
+        function newChat() { saveCurrentChat(); currentChatId = Date.now(); chatHistory = []; hasGreeted = false; document.getElementById('messages').innerHTML = '<div class="msg bot"><div class="name"><svg class="kirox-icon" viewBox="0 0 24 24" fill="none" stroke="#00ff88" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="14" rx="3"/><path d="M12 2v2"/><circle cx="12" cy="2" r="1" fill="#00ff88"/><circle cx="9.5" cy="9" r="1.8" fill="#00ff88"/><circle cx="9.5" cy="9" r="0.7" fill="#111"/><circle cx="14.5" cy="9" r="1.8" fill="#00ff88"/><circle cx="14.5" cy="9" r="0.7" fill="#111"/><path d="M9 14c1.5 1.5 4.5 1.5 6 0"/><rect x="3" y="7" width="2" height="5" rx="1"/><rect x="19" y="7" width="2" height="5" rx="1"/></svg> KIROX</div>سلام! من KIROX هستم.</div>'; toggleSidebar(); }
+        function deleteChat(id, e) { e.stopPropagation(); savedChats = savedChats.filter(c => c.id !== id); localStorage.setItem('kiroxChats', JSON.stringify(savedChats)); if (currentChatId === id) newChat(); updateChatList(); }
+        function updateChatList() { document.getElementById('chatList').innerHTML = savedChats.map(c => `<div class="chatItem" onclick="loadChat(${c.id})"><span>💬 ${c.title||'چت'}</span><span class="delete" onclick="deleteChat(${c.id}, event)">✕</span></div>`).join(''); }
+        function toggleSidebar() { document.getElementById('sidebar').classList.toggle('open'); document.getElementById('overlay').classList.toggle('show'); }
+        function switchTab(tab) { document.querySelectorAll('#header button:not(#menuBtn)').forEach(b => b.classList.remove('active')); if (tab === 'chat') { document.querySelector('#header button:nth-child(2)').classList.add('active'); document.getElementById('chatSection').style.display = 'flex'; document.getElementById('imageSection').style.display = 'none'; } else { document.querySelector('#header button:nth-child(3)').classList.add('active'); document.getElementById('chatSection').style.display = 'none'; document.getElementById('imageSection').style.display = 'flex'; } }
+        function addCopyButtons() { document.querySelectorAll('.bot pre').forEach(pre => { if (!pre.querySelector('.copy-btn')) { const btn = document.createElement('button'); btn.className = 'copy-btn'; btn.innerHTML = '<svg class="icon icon-sm" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg> کپی'; btn.onclick = function() { const code = pre.textContent.replace('کپی', '').trim(); const ta = document.createElement('textarea'); ta.value = code; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta); btn.innerHTML = '<svg class="icon icon-sm" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg> کپی شد!'; setTimeout(() => btn.innerHTML = '<svg class="icon icon-sm" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg> کپی', 2000); }; pre.appendChild(btn); } }); }
+        function addMsg(text, type, extra) { const div = document.createElement('div'); div.className = 'msg ' + type; if (type === 'bot') { div.innerHTML = '<div class="name"><svg class="kirox-icon" viewBox="0 0 24 24" fill="none" stroke="#00ff88" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="14" rx="3"/><path d="M12 2v2"/><circle cx="12" cy="2" r="1" fill="#00ff88"/><circle cx="9.5" cy="9" r="1.8" fill="#00ff88"/><circle cx="9.5" cy="9" r="0.7" fill="#111"/><circle cx="14.5" cy="9" r="1.8" fill="#00ff88"/><circle cx="14.5" cy="9" r="0.7" fill="#111"/><path d="M9 14c1.5 1.5 4.5 1.5 6 0"/><rect x="3" y="7" width="2" height="5" rx="1"/><rect x="19" y="7" width="2" height="5" rx="1"/></svg> KIROX</div>' + marked.parse(text); } else { div.textContent = text; } if (extra) div.innerHTML += extra; document.getElementById('messages').appendChild(div); document.getElementById('messages').scrollTop = document.getElementById('messages').scrollHeight; if (type === 'bot') addCopyButtons(); }
+
+        async function uploadFile() {
+            const file = document.getElementById('photoInput').files[0]; if (!file) return;
+            const reader = new FileReader();
+            reader.onload = async function(e) {
+                let extra = '';
+                const type = file.type.split('/')[0];
+                if (type === 'image') extra = '<img src="' + e.target.result + '">';
+                else if (type === 'audio') extra = '<audio controls src="' + e.target.result + '"></audio>';
+                else if (type === 'video') extra = '<video controls src="' + e.target.result + '" style="max-width:200px;"></video>';
+                else extra = '<div style="color:#aaa;">📄 ' + file.name + '</div>';
+                addMsg('📎', 'user', extra);
+                chatHistory.push({ role: 'user', content: 'فایل فرستادم. تحلیل کن.' });
+                document.querySelector('.chatLoading').style.display = 'block';
+                try {
+                    const res = await fetch('https://api.mistral.ai/v1/chat/completions',{method:'POST',headers:{'Authorization':'Bearer '+API_KEY,'Content-Type':'application/json'},body:JSON.stringify({model:'mistral-large-latest',messages:[{role:'system',content:'تو KIROX هستی. فارسی حرف بزن. اگه کاربر فایل فرستاد، درموردش نظر بده. Markdown استفاده کن. هرگز فقط یه کلمه نده.'},...chatHistory]})});
+                    const data = await res.json(); const reply = data.choices[0].message.content;
+                    addMsg(reply, 'bot'); chatHistory.push({role:'assistant',content:reply});
+                    if(chatHistory.length>20)chatHistory=chatHistory.slice(-20); saveCurrentChat();
+                } catch(e) { addMsg('❌ خطا!', 'bot'); }
+                document.querySelector('.chatLoading').style.display = 'none';
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function getMessageType(text) { const t = text.trim(); if (t==='سلام'||t==='سلام.'||t==='سلام!') return 'greeting'; if (t==='خوبی'||t==='خوبی؟'||t==='چطوری'||t==='چطوری؟') return 'howareyou'; return 'normal'; }
+        function getSmartReply(type) { if (type==='greeting') { if (!hasGreeted) { hasGreeted = true; return null; } else return 'سلام دوباره! 😊'; } if (type==='howareyou') return 'مرسی! 😊 تو چطوری؟'; return null; }
+        async function send() {
+            const input = document.getElementById('msgInput'); const text = input.value.trim(); if (!text) return;
+            addMsg(text, 'user'); input.value = '';
+            const type = getMessageType(text); const smartReply = getSmartReply(type);
+            if (smartReply) { addMsg(smartReply, 'bot'); chatHistory.push({role:'user',content:text}); chatHistory.push({role:'assistant',content:smartReply}); if(chatHistory.length>20)chatHistory=chatHistory.slice(-20); saveCurrentChat(); return; }
+            chatHistory.push({role:'user',content:text}); document.querySelector('.chatLoading').style.display='block';
+            try {
+                const res = await fetch('https://api.mistral.ai/v1/chat/completions',{method:'POST',headers:{'Authorization':'Bearer '+API_KEY,'Content-Type':'application/json'},body:JSON.stringify({model:'mistral-large-latest',messages:[{role:'system',content:'تو KIROX هستی. فارسی حرف بزن. مفید و کامل باش. Markdown استفاده کن. هرگز فقط یه کلمه نده.'},...chatHistory]})});
+                const data = await res.json(); const reply = data.choices[0].message.content;
+                addMsg(reply, 'bot'); chatHistory.push({role:'assistant',content:reply}); if(chatHistory.length>20)chatHistory=chatHistory.slice(-20); saveCurrentChat();
+            } catch(e) { addMsg('❌ خطا!', 'bot'); }
+            document.querySelector('.chatLoading').style.display = 'none';
+        }
+        async function generateImage() { const prompt = document.getElementById('imagePrompt').value.trim(); if (!prompt) return; document.getElementById('imageResult').innerHTML = ''; document.querySelector('.imageLoading').style.display = 'block'; const url = 'https://image.pollinations.ai/prompt/' + encodeURIComponent(prompt); document.getElementById('imageResult').innerHTML = '<img src="'+url+'" onload="document.querySelector(\'.imageLoading\').style.display=\'none\'" onerror="document.querySelector(\'.imageLoading\').style.display=\'none\';this.parentElement.textContent=\'❌ خطا!\'">'; }
+        updateChatList(); if (savedChats.length > 0) loadChat(savedChats[0].id);
+    </script>
+</body>
+</html>
